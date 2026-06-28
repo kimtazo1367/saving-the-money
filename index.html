@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MoneyQuest</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#f2f4fb; --bg2:#ffffff; --bg3:#eef0f8; --bg4:#e0e4f2;
+  --border:#d4d9ee; --text:#14142a; --text2:#44446a; --muted:#8080aa;
+  --gold:#c97c10; --gold-lt:#fff9ed; --gold-bd:#f9d88a;
+  --blue:#2457e0; --blue-lt:#eef3ff; --blue-bd:#93b4f8;
+  --green:#067a52; --green-lt:#eafaf3; --green-bd:#6ee7b7;
+  --red:#cc2020; --red-lt:#fff0f0; --red-bd:#fca5a5;
+  --orange:#c94a0a; --orange-lt:#fff5ee; --orange-bd:#fdba74;
+  --purple:#6020c8; --purple-lt:#f5f0ff; --purple-bd:#c4b5fd;
+  --r:14px; --rs:9px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;font-size:15px;line-height:1.5}
+
+/* Layout */
+.app{display:flex;flex-direction:column;min-height:100vh;max-width:480px;margin:0 auto}
+.content{flex:1;padding:16px;padding-bottom:92px}
+
+/* Nav */
+.navbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--bg2);border-top:1.5px solid var(--border);display:flex;z-index:100}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 0;cursor:pointer;border:none;background:none;color:var(--muted);font-size:10px;font-weight:700;transition:color .15s}
+.nb.active{color:var(--blue)}
+.nb svg{width:22px;height:22px;stroke-width:2;fill:none;stroke:currentColor}
+
+/* Cards */
+.card{background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.csm{background:var(--bg3);border-radius:var(--rs);padding:12px}
+
+/* Buttons */
+.btn{border:none;border-radius:var(--rs);padding:11px 18px;font-size:14px;font-weight:700;cursor:pointer;transition:filter .15s;display:inline-block}
+.btn-p{background:var(--blue);color:#fff}
+.btn-p:hover{filter:brightness(.9)}
+.btn-g{background:var(--gold);color:#fff}
+.btn-g:hover{filter:brightness(.9)}
+.btn-h{background:var(--bg3);color:var(--text);border:1.5px solid var(--border)}
+.btn-h:hover{background:var(--bg4)}
+.btn-sm{padding:6px 13px;font-size:12px}
+.btn-f{width:100%;margin-top:12px;padding:13px;font-size:15px;text-align:center}
+
+/* Inputs */
+input,select{background:var(--bg3);border:1.5px solid var(--border);border-radius:var(--rs);color:var(--text);padding:11px 13px;font-size:14px;width:100%;outline:none;transition:border-color .2s}
+input:focus,select:focus{border-color:var(--blue);background:var(--bg2)}
+select option{background:var(--bg2);color:var(--text)}
+label{font-size:12px;color:var(--muted);font-weight:700;display:block;margin-bottom:5px;margin-top:14px;letter-spacing:.03em}
+
+/* Alerts */
+.al{border-radius:var(--rs);padding:11px 14px;font-size:13px;display:flex;align-items:flex-start;gap:8px;margin-bottom:10px;font-weight:500;line-height:1.5}
+.al-w{background:var(--gold-lt);color:#7c4e00;border:1.5px solid var(--gold-bd)}
+.al-o{background:var(--orange-lt);color:#7a2800;border:1.5px solid var(--orange-bd)}
+.al-r{background:var(--red-lt);color:#8a1010;border:1.5px solid var(--red-bd)}
+.al-p{background:var(--purple-lt);color:#3d0d80;border:1.5px solid var(--purple-bd)}
+.al-g{background:var(--green-lt);color:#034d33;border:1.5px solid var(--green-bd)}
+
+/* Stat grid */
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.sb{background:var(--bg2);border-radius:var(--rs);padding:13px;border:1.5px solid var(--border)}
+.sl{font-size:11px;color:var(--muted);margin-bottom:5px;font-weight:700;letter-spacing:.03em}
+.sv{font-size:17px;font-weight:800;color:var(--text)}
+.sv.gn{color:var(--green)}.sv.rd{color:var(--red)}.sv.gd{color:var(--gold)}.sv.bl{color:var(--blue)}
+
+/* XP / goal bars */
+.xw{background:var(--bg4);border-radius:99px;height:8px;overflow:hidden}
+.xb{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--blue),var(--purple));transition:width .5s}
+.gw{background:var(--bg4);border-radius:99px;height:10px;overflow:hidden}
+.gb{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--green),var(--blue));transition:width .5s}
+
+/* Level badge */
+.lvb{background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;border-radius:99px;font-weight:800;font-size:11px;padding:4px 12px;display:inline-block}
+
+/* Section title */
+.stit{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+
+/* Tabs */
+.tabs{display:flex;gap:6px;margin-bottom:16px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:7px 16px;border-radius:99px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;border:1.5px solid var(--border);background:var(--bg2);color:var(--muted);transition:all .15s}
+.tab.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+/* Transaction rows */
+.ti{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1.5px solid var(--border)}
+.ti:last-child{border-bottom:none}
+.tic{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.tii{flex:1;min-width:0}
+.tin{font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tid{font-size:11px;color:var(--muted);margin-top:2px}
+.tam{font-size:14px;font-weight:800;flex-shrink:0}
+
+/* Range slider */
+input[type=range]{-webkit-appearance:none;height:6px;border-radius:99px;background:var(--bg4);border:none;padding:0;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--blue);cursor:pointer;box-shadow:0 2px 6px rgba(36,87,224,.25)}
+.plbl{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:5px;font-weight:700}
+
+/* Chart */
+.cw{position:relative;height:210px;margin:8px 0}
+
+/* Streak dots */
+.sd{width:12px;height:12px;border-radius:50%;display:inline-block}
+.sd.on{background:var(--green)}.sd.off{background:var(--bg4)}
+
+/* Modal */
+.mb-bg{display:none;position:fixed;inset:0;background:rgba(20,20,42,.45);z-index:200;align-items:flex-end;justify-content:center}
+.mb-bg.open{display:flex}
+.modal{background:var(--bg2);border-radius:var(--r) var(--r) 0 0;padding:22px 20px 36px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto}
+.mtt{font-size:17px;font-weight:800;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;color:var(--text)}
+.cbtn{background:var(--bg3);border:none;color:var(--text2);cursor:pointer;font-size:18px;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700}
+
+/* Toast */
+.toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);background:var(--text);color:#fff;border-radius:99px;padding:10px 20px;font-size:13px;font-weight:700;z-index:999;white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none;box-shadow:0 4px 16px rgba(20,20,42,.18)}
+.toast.show{opacity:1}
+
+/* Onboarding */
+.on-wrap{position:fixed;inset:0;background:var(--bg);z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:40px 24px 32px;overflow-y:auto}
+.on-inner{width:100%;max-width:440px}
+.on-ttl{font-size:26px;font-weight:800;color:var(--text);margin-bottom:8px}
+.on-sub{font-size:14px;color:var(--muted);margin-bottom:28px;line-height:1.65}
+.pc{border:2px solid var(--border);border-radius:var(--rs);padding:14px 16px;margin-bottom:8px;cursor:pointer;display:flex;align-items:center;gap:12px;transition:all .15s;background:var(--bg2)}
+.pc.sel{border-color:var(--blue);background:var(--blue-lt)}
+.pc:hover{background:var(--bg3)}
+
+/* Quick add */
+.qa{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.qb{background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--rs);padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font-size:12px;font-weight:700;color:var(--text2);transition:all .15s}
+.qb:hover{background:var(--bg3)}
+
+.ptit{font-size:20px;font-weight:800;color:var(--text);margin-bottom:16px}
+
+/* Badge grid */
+.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bc{background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--rs);padding:14px;text-align:center}
+.bc.earned{border-color:var(--gold);background:var(--gold-lt)}
+.bc.blk{opacity:.4;filter:grayscale(1)}
+
+/* pill tag */
+.pill{display:inline-block;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700}
+.pill-bl{background:var(--blue-lt);color:var(--blue)}
+.pill-gn{background:var(--green-lt);color:var(--green)}
+</style>
+</head>
+<body>
+<div id="on-scr"></div>
+<div class="app" id="main" style="display:none">
+  <div class="content" id="content"></div>
+  <nav class="navbar">
+    <button class="nb active" onclick="go('home')" id="nav-home">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>홈
+    </button>
+    <button class="nb" onclick="go('stats')" id="nav-stats">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>통계
+    </button>
+    <button class="nb" onclick="go('records')" id="nav-records">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>내역
+    </button>
+    <button class="nb" onclick="go('goal')" id="nav-goal">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>목표
+    </button>
+    <button class="nb" onclick="go('ach')" id="nav-ach">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>업적
+    </button>
+  </nav>
+</div>
+<div class="mb-bg" id="mb"><div class="modal" id="mc"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────
+const DEF = {
+  onboarded:false, xp:0, level:1, xpNext:100,
+  streak:0, lastSave:null, lockedB:[], earnedB:[],
+  penDays:0, frozen:false, comeback:false,
+  txs:[], goal:{name:'',amount:0,saved:0,targetDate:null}, pace:2,
+};
+let S = JSON.parse(localStorage.getItem('mq4')||'null') || {...DEF};
+const sv = () => localStorage.setItem('mq4', JSON.stringify(S));
+
+const PACE = [
+  {l:'아주 약하게', e:'🐢', d:'부담 없이 조금씩',    x:0.5, m:0.5},
+  {l:'약하게',      e:'🚶', d:'여유롭게 저축',        x:0.8, m:0.75},
+  {l:'보통',        e:'🚴', d:'균형 잡힌 페이스',     x:1,   m:1},
+  {l:'강하게',      e:'🏃', d:'적극적으로 저축',      x:1.5, m:1.3},
+  {l:'극한',        e:'🚀', d:'최대한 모은다!',       x:3,   m:1.7},
+];
+const BDGS = [
+  {id:'first', e:'🌱', l:'첫 저축',   c:s=>s.txs.some(t=>t.tp==='saving')},
+  {id:'week',  e:'🔥', l:'7일 스트릭',c:s=>s.streak>=7},
+  {id:'half',  e:'⚡', l:'목표 50%',  c:s=>s.goal.amount>0&&s.goal.saved/s.goal.amount>=.5},
+  {id:'goal',  e:'🏆', l:'목표 달성', c:s=>s.goal.amount>0&&s.goal.saved>=s.goal.amount},
+  {id:'lv5',   e:'⭐', l:'레벨 5',   c:s=>s.level>=5},
+  {id:'lv10',  e:'👑', l:'레벨 10',  c:s=>s.level>=10},
+  {id:'cb',    e:'💪', l:'컴백',      c:s=>s.comeback},
+  {id:'saver', e:'💰', l:'저축왕',   c:s=>s.txs.filter(t=>t.tp==='saving').reduce((a,b)=>a+b.amt,0)>=100000},
+];
+const CATS = {
+  income: ['용돈','알바','기타수입'],
+  saving: ['저축'],
+  expense: ['식비','교통','쇼핑','문화','기타지출'],
+};
+
+// ── HELPERS ────────────────────────────────────────────────────────
+const fmt   = n => '₩' + Math.round(n).toLocaleString();
+const fdate = d => { const dt=new Date(d); return `${dt.getMonth()+1}/${dt.getDate()}`; };
+const tod   = () => new Date().toISOString().split('T')[0];
+
+function totSav()   { return S.txs.filter(t=>t.tp==='saving').reduce((a,b)=>a+b.amt,0); }
+function totAsset() { return S.txs.reduce((a,t)=>t.tp==='income'?a+t.amt:t.tp==='expense'?a-t.amt:a,0); }
+function mthTxs()   { const n=new Date(),s=new Date(n.getFullYear(),n.getMonth(),1); return S.txs.filter(t=>new Date(t.dt)>=s); }
+// 이번 달 수입 = income 내역 합계만
+function mthIncome(){ return mthTxs().filter(t=>t.tp==='income').reduce((a,b)=>a+b.amt,0); }
+function mthExp()   { return mthTxs().filter(t=>t.tp==='expense').reduce((a,b)=>a+b.amt,0); }
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('show'), 2700);
+}
+
+// ── XP / LEVEL ─────────────────────────────────────────────────────
+function addXP(base) {
+  const g = Math.round(base * PACE[S.pace].x * (S.frozen ? 0.5 : 1));
+  S.xp += g;
+  while (S.xp >= S.xpNext) {
+    S.xp -= S.xpNext; S.level++; S.xpNext = Math.round(S.xpNext * 1.25);
+    setTimeout(()=>toast(`🎉 레벨 ${S.level} 달성!`), 400);
+  }
+  chkBdg(); sv(); return g;
+}
+function rmXP(a) {
+  S.xp = Math.max(0, S.xp - a);
+  if (S.xp === 0 && S.level > 1) {
+    S.level--; S.xpNext = Math.round(S.xpNext * 0.9); S.xp = Math.round(S.xpNext * 0.7);
+    toast('💀 레벨이 하락했어요!');
+  }
+  sv();
+}
+function chkBdg() {
+  BDGS.forEach(b => {
+    if (b.c(S) && !S.earnedB.includes(b.id)) {
+      S.earnedB.push(b.id);
+      setTimeout(()=>toast(`${b.e} 뱃지 획득: ${b.l}!`), 700);
+    }
+  });
+}
+
+// ── ALERTS (5일 기준) ─────────────────────────────────────────────
+function getAlerts() {
+  const al = [], n = new Date(), f5 = new Date(n - 5*864e5);
+  const rc = S.txs.filter(t=>new Date(t.dt)>=f5);
+  const rE = rc.filter(t=>t.tp==='expense').reduce((a,b)=>a+b.amt,0);
+  const rS = rc.filter(t=>t.tp==='saving').reduce((a,b)=>a+b.amt,0);
+  const mI = mthIncome(), mE = mthExp();
+  const dp = n.getDate(), dl = new Date(n.getFullYear(),n.getMonth()+1,0).getDate()-dp;
+  const pE = mE + (dp>0?mE/dp:0)*dl;
+  if (rE > rS && rE > 0)   al.push({lv:1, m:`최근 5일 지출(${fmt(rE)})이 저축(${fmt(rS)})을 앞서고 있어요.`});
+  if (pE > mI && mI > 0)   al.push({lv:2, m:`이 추세라면 이번 달 약 ${fmt(pE-mI)} 적자가 예상돼요.`});
+  if (mE > mI && mI > 0)   al.push({lv:3, m:`이번 달 실제 적자 발생! 지출을 줄여보세요.`});
+  if (totAsset() < 0)       al.push({lv:4, m:`총 자산이 마이너스예요. 즉시 지출을 줄여야 해요!`});
+  return al;
+}
+function applyPen() {
+  const max = Math.max(...getAlerts().map(a=>a.lv), 0);
+  if (max > 0) {
+    S.penDays++; rmXP([0,5,15,30,50][max]);
+    if (S.penDays>=3 && max>=3 && !S.lockedB.includes('lk')) { S.lockedB.push('lk'); toast('🔒 위험 3일 지속 — 뱃지 잠김!'); }
+    if (S.penDays>=7 && max>=3) { S.frozen=true; toast('❄️ XP 50% 감소 중'); }
+  } else if (S.penDays > 0) {
+    S.penDays=0; S.frozen=false; S.lockedB=S.lockedB.filter(x=>x!=='lk');
+    S.comeback=true; addXP(50); toast('💪 위기 탈출! 컴백 보너스 +50 XP');
+  }
+  sv();
+}
+
+// ── GOAL PREDICTION ───────────────────────────────────────────────
+function predGoal() {
+  if (!S.goal.amount) return null;
+  const rem = S.goal.amount - S.goal.saved;
+  if (rem <= 0) return '🎉 달성 완료!';
+  const n = new Date();
+  const paceM = PACE[S.pace].m;
+  const d30 = new Date(n - 30*864e5);
+  const recent = S.txs.filter(t => new Date(t.dt) >= d30 && t.tp === 'saving');
+  const recentTotal = recent.reduce((a, b) => a + b.amt, 0);
+  let dailyBase = 0;
+  if (recent.length >= 3 && recentTotal > 0) {
+    dailyBase = recentTotal / 30;
+  } else {
+    if (S.goal.targetDate) {
+      const td = new Date(S.goal.targetDate);
+      const daysLeft = Math.max(1, Math.ceil((td - n) / 864e5));
+      dailyBase = rem / daysLeft;
+    } else {
+      return '저축을 조금 더 기록하면 예측할 수 있어요';
+    }
+  }
+  const dailyAdj = dailyBase * paceM;
+  if (dailyAdj <= 0) return '저축을 기록하면 예측할 수 있어요';
+  const dn = Math.ceil(rem / dailyAdj);
+  const tg = new Date(n.getTime() + dn * 864e5);
+  const months = Math.round(dn / 30);
+  const label = months >= 2 ? `약 ${months}개월 후` : `약 ${dn}일 후`;
+  return `${label} (${tg.getFullYear()}.${String(tg.getMonth()+1).padStart(2,'0')}.${String(tg.getDate()).padStart(2,'0')})`;
+}
+
+// ── ONBOARDING ────────────────────────────────────────────────────
+let OS = 0, OD = {name:'', amount:0, months:3, pace:2};
+
+function renderOn() {
+  const el = document.getElementById('on-scr');
+  if (!el) return;
+  if (OS === 0) {
+    el.innerHTML = `<div class="on-wrap"><div class="on-inner" style="text-align:center;padding-top:40px">
+      <div style="font-size:64px;margin-bottom:20px">💰</div>
+      <div class="on-ttl" style="font-size:30px;text-align:center">MoneyQuest</div>
+      <div class="on-sub" style="text-align:center">게임처럼 즐기는 저축 관리<br>목표를 설정하고 레벨업 해보세요!</div>
+      <button class="btn btn-p btn-f" onclick="OS=1;renderOn()">시작하기 →</button>
+    </div></div>`;
+  } else if (OS === 1) {
+    el.innerHTML = `<div class="on-wrap"><div class="on-inner">
+      <div style="font-size:40px;margin-bottom:14px">🎯</div>
+      <div class="on-ttl">저축 목표 설정</div>
+      <div class="on-sub">무엇을 위해 저축하나요?</div>
+      <label>목표 이름</label>
+      <input id="on-nm" type="text" placeholder="예: 게임기, 여행, 신발..." value="${OD.name}">
+      <label>목표 금액 (원)</label>
+      <input id="on-am" type="number" placeholder="0" min="0" value="${OD.amount||''}">
+      <label>목표 기간 (개월)</label>
+      <input id="on-mo" type="number" placeholder="3" min="1" max="60" value="${OD.months}">
+      <div style="background:var(--blue-lt);border:1.5px solid var(--blue-bd);border-radius:var(--rs);padding:11px 14px;margin-top:14px;font-size:13px;color:var(--blue);font-weight:500">
+        💡 다음 단계에서 페이스를 강하게 설정하면 목표 기간이 단축돼요!
+      </div>
+      <button class="btn btn-p btn-f" onclick="onStep1()">다음 →</button>
+    </div></div>`;
+  } else {
+    // 페이스에 따라 예상 기간 계산해서 보여주기
+    const base = OD.months;
+    const paceMonths = PACE.map((p,i) => {
+      const adj = Math.round(base / p.m);
+      return adj;
+    });
+    el.innerHTML = `<div class="on-wrap"><div class="on-inner">
+      <div style="font-size:40px;margin-bottom:14px">⚡</div>
+      <div class="on-ttl">저축 페이스 선택</div>
+      <div class="on-sub">페이스가 강할수록 목표 기간이 짧아지고<br>경험치도 더 많이 받아요!</div>
+      ${PACE.map((p,i)=>`
+        <div class="pc${i===OD.pace?' sel':''}" id="pc${i}" onclick="selPace(${i})">
+          <span style="font-size:24px">${p.e}</span>
+          <div style="flex:1">
+            <div style="font-size:14px;font-weight:700;color:var(--text)">${p.l}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px">${p.d}</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:12px;font-weight:700;color:var(--blue)">XP ×${p.x}</div>
+            <div style="font-size:11px;color:var(--green);font-weight:700;margin-top:2px">약 ${paceMonths[i]}개월</div>
+          </div>
+        </div>`).join('')}
+      <button class="btn btn-g btn-f" style="margin-top:16px" onclick="finOn()">시작! 🚀</button>
+    </div></div>`;
+  }
+}
+
+function onStep1() {
+  const nm = document.getElementById('on-nm').value.trim();
+  const am = parseInt(document.getElementById('on-am').value);
+  const mo = parseInt(document.getElementById('on-mo').value) || 3;
+  if (!nm) { toast('목표 이름을 입력해주세요'); return; }
+  if (!am || am <= 0) { toast('목표 금액을 입력해주세요'); return; }
+  OD = {...OD, name:nm, amount:am, months:mo};
+  OS = 2; renderOn();
+}
+function selPace(i) {
+  OD.pace = i;
+  document.querySelectorAll('.pc').forEach((c,j)=>c.classList.toggle('sel', j===i));
+}
+function finOn() {
+  // 페이스에 따라 목표 기간 조정
+  const adjMonths = Math.max(1, Math.round(OD.months / PACE[OD.pace].m));
+  const td = new Date();
+  td.setMonth(td.getMonth() + adjMonths);
+  S.goal = {name:OD.name, amount:OD.amount, saved:0, targetDate:td.toISOString().split('T')[0]};
+  S.pace = OD.pace; S.onboarded = true; sv();
+  document.getElementById('on-scr').style.display = 'none';
+  document.getElementById('main').style.display = 'flex';
+  go('home'); toast('🎮 MoneyQuest 시작!');
+}
+
+// ── PAGES ─────────────────────────────────────────────────────────
+let page = 'home', charts = {}, recF = 'all';
+
+function go(p) {
+  page = p;
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  const nb = document.getElementById('nav-'+p); if (nb) nb.classList.add('active');
+  Object.values(charts).forEach(c=>{try{c.destroy()}catch(e){}});
+  charts = {}; render();
+}
+function render() {
+  const c = document.getElementById('content'); if (!c) return;
+  const m = {home:rHome, stats:rStats, records:rRec, goal:rGoal, ach:rAch};
+  c.innerHTML = (m[page]||rHome)();
+  if (page==='stats') setTimeout(iCharts, 60);
+}
+
+// ── HOME ─────────────────────────────────────────────────────────
+function rHome() {
+  const als = getAlerts();
+  const acs = ['','al-w','al-o','al-r','al-p'];
+  const ics = ['','💛','🟠','🔴','⚫'];
+  const asset = totAsset(), sav = totSav();
+  const mInc = mthIncome(), mE = mthExp();
+  const xpP = Math.min(100, Math.round(S.xp/S.xpNext*100));
+  const gP  = S.goal.amount>0 ? Math.min(100, Math.round(S.goal.saved/S.goal.amount*100)) : 0;
+  const pred = predGoal();
+  const dots = Array.from({length:14},(_,i)=>`<span class="sd${i<S.streak?' on':' off'}"></span>`).join(' ');
+  const rec5 = [...S.txs].sort((a,b)=>b.dt.localeCompare(a.dt)).slice(0,5);
+
+  return `
+<div style="padding-top:8px">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+    <div>
+      <div style="font-size:22px;font-weight:800;color:var(--text)">MoneyQuest ⚔️</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:2px">${new Date().toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})}</div>
+    </div>
+    <div style="text-align:right">
+      <span class="lvb">Lv.${S.level}</span>
+      <div style="font-size:11px;color:var(--muted);margin-top:5px">${S.xp} / ${S.xpNext} XP</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+      <span style="font-size:12px;font-weight:700;color:var(--muted)">경험치</span>
+      <span style="font-size:11px;color:var(--muted)">${xpP}%</span>
+    </div>
+    <div class="xw"><div class="xb" style="width:${xpP}%"></div></div>
+    <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:12px;color:var(--muted)">
+      <span>🔥 연속 <strong style="color:var(--green)">${S.streak}일</strong></span>
+      <span>페이스: <strong style="color:var(--blue)">${PACE[S.pace].e} ${PACE[S.pace].l}</strong></span>
+    </div>
+  </div>
+
+  ${als.map(a=>`<div class="al ${acs[a.lv]}">${ics[a.lv]} ${a.m}</div>`).join('')}
+
+  <div class="sg">
+    <div class="sb"><div class="sl">총 자산</div><div class="sv ${asset>=0?'gn':'rd'}">${fmt(asset)}</div></div>
+    <div class="sb"><div class="sl">총 저축액</div><div class="sv gd">${fmt(sav)}</div></div>
+    <div class="sb"><div class="sl">이번 달 수입</div><div class="sv bl">${fmt(mInc)}</div></div>
+    <div class="sb"><div class="sl">이번 달 지출</div><div class="sv rd">${fmt(mE)}</div></div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div>
+        <div style="font-size:14px;font-weight:800;color:var(--text)">${S.goal.name||'목표 없음'}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px">${fmt(S.goal.saved)} / ${fmt(S.goal.amount)}</div>
+      </div>
+      <div style="font-size:22px;font-weight:800;color:var(--green)">${gP}%</div>
+    </div>
+    <div class="gw"><div class="gb" style="width:${gP}%"></div></div>
+    ${pred ? `<div style="font-size:12px;color:var(--muted);margin-top:8px">📅 달성 예측: <strong style="color:var(--text)">${pred}</strong></div>` : ''}
+  </div>
+
+  <div class="card">
+    <div class="stit">연속 저축 현황 (최근 14일)</div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap">${dots}</div>
+  </div>
+
+  <div class="stit" style="margin-top:4px">빠른 입력</div>
+  <div class="qa">
+    <button class="qb" onclick="openM('income')"><span style="font-size:22px">💵</span>수입</button>
+    <button class="qb" onclick="openM('saving')"><span style="font-size:22px">🏦</span>저축</button>
+    <button class="qb" onclick="openM('expense')"><span style="font-size:22px">💸</span>지출</button>
+  </div>
+
+  <div class="stit">최근 내역</div>
+  <div class="card" style="padding:4px 16px">
+    ${rec5.length ? rec5.map(t=>txR(t)).join('') : '<div style="color:var(--muted);font-size:13px;padding:12px 0;text-align:center">아직 내역이 없어요</div>'}
+  </div>
+</div>`;
+}
+
+// ── STATS ─────────────────────────────────────────────────────────
+function rStats() {
+  return `<div style="padding-top:8px">
+    <div class="ptit">통계 📊</div>
+    <div class="tabs">
+      <div class="tab active" onclick="swtStat(this,'mo')">월별</div>
+      <div class="tab" onclick="swtStat(this,'as')">자산 추이</div>
+      <div class="tab" onclick="swtStat(this,'ct')">카테고리</div>
+    </div>
+    <div id="sbody">
+      <div class="card"><div class="stit">월별 수입 / 지출 / 저축</div><div class="cw"><canvas id="ch-mo"></canvas></div></div>
+    </div>
+  </div>`;
+}
+function swtStat(el, t) {
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+  Object.values(charts).forEach(c=>{try{c.destroy()}catch(e){}});
+  charts = {};
+  const b = document.getElementById('sbody');
+  if (t==='mo')      { b.innerHTML=`<div class="card"><div class="stit">월별 수입 / 지출 / 저축</div><div class="cw"><canvas id="ch-mo"></canvas></div></div>`; setTimeout(iMo,60); }
+  else if (t==='as') { b.innerHTML=`<div class="card"><div class="stit">총 자산 추이</div><div class="cw"><canvas id="ch-as"></canvas></div></div>`; setTimeout(iAs,60); }
+  else               { b.innerHTML=`<div class="card"><div class="stit">이번 달 지출 카테고리</div><div class="cw"><canvas id="ch-ct"></canvas></div></div>`; setTimeout(iCt,60); }
+}
+
+function getMoKeys() {
+  const ks = new Set(S.txs.map(t=>t.dt.slice(0,7)));
+  if (!ks.size) { const n=new Date(); for(let i=2;i>=0;i--){const d=new Date(n.getFullYear(),n.getMonth()-i,1);ks.add(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`);} }
+  return [...ks].sort();
+}
+function moData(tp) { const m={}; S.txs.filter(t=>t.tp===tp).forEach(t=>{const k=t.dt.slice(0,7);m[k]=(m[k]||0)+t.amt}); return m; }
+
+const CO = {
+  responsive:true, maintainAspectRatio:false,
+  plugins:{legend:{labels:{color:'#8080aa',font:{size:11,weight:'700'}}}},
+  scales:{
+    x:{ticks:{color:'#8080aa',font:{size:11}},grid:{color:'#e0e4f2'}},
+    y:{ticks:{color:'#8080aa',font:{size:11},callback:v=>v>=10000?Math.round(v/10000)+'만':v},grid:{color:'#e0e4f2'}}
+  }
+};
+
+function iCharts() { iMo(); }
+function iMo() {
+  const c=document.getElementById('ch-mo'); if(!c)return;
+  const lb=getMoKeys(), inc=moData('income'), exp=moData('expense'), sav=moData('saving');
+  charts.mo = new Chart(c, {type:'bar', data:{labels:lb.map(l=>l.slice(5)+'월'), datasets:[
+    {label:'수입', data:lb.map(l=>inc[l]||0), backgroundColor:'rgba(6,122,82,.7)',  borderRadius:5},
+    {label:'지출', data:lb.map(l=>exp[l]||0), backgroundColor:'rgba(204,32,32,.7)', borderRadius:5},
+    {label:'저축', data:lb.map(l=>sav[l]||0), backgroundColor:'rgba(201,124,16,.7)',borderRadius:5},
+  ]}, options:CO});
+}
+function iAs() {
+  const c=document.getElementById('ch-as'); if(!c)return;
+  const sorted=[...S.txs].sort((a,b)=>a.dt.localeCompare(b.dt));
+  const lb=[],dt=[];let r=0;
+  sorted.forEach(t=>{if(t.tp==='income')r+=t.amt;else if(t.tp==='expense')r-=t.amt;lb.push(fdate(t.dt));dt.push(r);});
+  if(!lb.length){lb.push('시작');dt.push(0);}
+  charts.as = new Chart(c, {type:'line', data:{labels:lb, datasets:[{label:'총 자산', data:dt, borderColor:'#2457e0', backgroundColor:'rgba(36,87,224,.08)', fill:true, tension:.3, pointRadius:3}]}, options:CO});
+}
+function iCt() {
+  const c=document.getElementById('ch-ct'); if(!c)return;
+  const n=new Date(),s=new Date(n.getFullYear(),n.getMonth(),1);
+  const tx=S.txs.filter(t=>new Date(t.dt)>=s&&t.tp==='expense');
+  const cm={}; tx.forEach(t=>{cm[t.cat]=(cm[t.cat]||0)+t.amt;});
+  const lb=Object.keys(cm),dt=Object.values(cm);
+  const cl=['#dc2626','#ea580c','#d97706','#059669','#2563eb','#7c3aed','#db2777'];
+  if(!lb.length){lb.push('없음');dt.push(1);}
+  charts.ct = new Chart(c, {type:'doughnut', data:{labels:lb, datasets:[{data:dt, backgroundColor:cl.slice(0,lb.length), borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#8080aa',font:{size:11,weight:'700'},padding:14}}}}});
+}
+
+// ── RECORDS ───────────────────────────────────────────────────────
+function rRec() {
+  const fl = recF==='all' ? S.txs : S.txs.filter(t=>t.tp===recF);
+  const sr = [...fl].sort((a,b)=>b.dt.localeCompare(a.dt));
+  return `<div style="padding-top:8px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div class="ptit" style="margin-bottom:0">내역 📋</div>
+      <button class="btn btn-p btn-sm" onclick="openM('income')">+ 추가</button>
+    </div>
+    <div class="tabs">
+      ${['all','income','saving','expense'].map((f,i)=>`<div class="tab${recF===f?' active':''}" onclick="setRF('${f}')">${['전체','수입','저축','지출'][i]}</div>`).join('')}
+    </div>
+    <div class="card" style="padding:4px 16px">
+      ${sr.length ? sr.map(t=>`<div onclick="delConf('${t.id}')" style="cursor:pointer">${txR(t)}</div>`).join('') : '<div style="color:var(--muted);font-size:13px;padding:16px 0;text-align:center">내역이 없어요</div>'}
+    </div>
+    ${sr.length ? '<div style="text-align:center;font-size:11px;color:var(--muted);margin-top:6px">항목을 탭하면 삭제할 수 있어요</div>' : ''}
+  </div>`;
+}
+function setRF(f) { recF=f; go('records'); }
+
+// txR: 텍스트 중복 없이 메모 OR 카테고리만 제목으로 표시, 날짜·카테고리는 부제로
+function txR(t) {
+  const ic = {income:'💵',saving:'🏦',expense:'💸'};
+  const bg = {income:'#eafaf3',saving:'#fff9ed',expense:'#fff0f0'};
+  const ac = {income:'var(--green)',saving:'var(--gold)',expense:'var(--red)'};
+  const sg = {income:'+',saving:'+',expense:'-'};
+  // 메모가 있으면 메모를 제목으로, 없으면 카테고리를 제목으로
+  const title   = t.memo || t.cat;
+  // 부제목: 날짜 + 카테고리 (메모가 있을 때만 카테고리를 부제에 표시)
+  const subtitle = t.memo ? `${fdate(t.dt)} · ${t.cat}` : fdate(t.dt);
+  return `<div class="ti">
+    <div class="tic" style="background:${bg[t.tp]}">${ic[t.tp]}</div>
+    <div class="tii">
+      <div class="tin">${title}</div>
+      <div class="tid">${subtitle}</div>
+    </div>
+    <div class="tam" style="color:${ac[t.tp]}">${sg[t.tp]}${fmt(t.amt)}</div>
+  </div>`;
+}
+
+function delConf(id) {
+  const t = S.txs.find(x=>x.id===id); if(!t)return;
+  if (confirm(`삭제할까요?\n${t.memo||t.cat}  ${fmt(t.amt)}`)) {
+    S.txs = S.txs.filter(x=>x.id!==id);
+    if (t.tp==='saving') S.goal.saved = Math.max(0, S.goal.saved-t.amt);
+    sv(); go('records'); toast('삭제됐어요');
+  }
+}
+
+// ── GOAL ─────────────────────────────────────────────────────────
+function rGoal() {
+  const pct  = S.goal.amount>0 ? Math.min(100,Math.round(S.goal.saved/S.goal.amount*100)) : 0;
+  const pred = predGoal();
+  const n=new Date(), s=new Date(n.getFullYear(),n.getMonth(),1);
+  const ms   = S.txs.filter(t=>new Date(t.dt)>=s&&t.tp==='saving').reduce((a,b)=>a+b.amt,0);
+  const dp   = n.getDate(), daily=dp>0?ms/dp:0, adj=daily*PACE[S.pace].m;
+  const mI   = mthIncome(), mE=mthExp();
+  const dl   = new Date(n.getFullYear(),n.getMonth()+1,0).getDate()-dp;
+  const pE   = mE+(dp>0?mE/dp:0)*dl, def=pE-mI;
+  return `<div style="padding-top:8px">
+    <div class="ptit">목표 🎯</div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+        <div>
+          <div style="font-size:17px;font-weight:800;color:var(--text)">${S.goal.name||'목표 없음'}</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:3px">${fmt(S.goal.saved)} / ${fmt(S.goal.amount)}</div>
+          ${S.goal.targetDate?`<div style="font-size:12px;color:var(--muted);margin-top:2px">목표 기한: <strong>${S.goal.targetDate}</strong></div>`:''}
+        </div>
+        <button class="btn btn-h btn-sm" onclick="openM('goal')">수정</button>
+      </div>
+      <div class="gw"><div class="gb" style="width:${pct}%"></div></div>
+      <div style="text-align:right;font-size:12px;color:var(--muted);margin-top:6px">${pct}% 달성</div>
+    </div>
+    ${pred?`<div class="al al-g">📅 현재 페이스로 ${pred}</div>`:''}
+    <div class="card">
+      <div class="stit">저축 페이스 조절</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <span style="font-size:15px;font-weight:800;color:var(--text)">${PACE[S.pace].e} ${PACE[S.pace].l}</span>
+        <span class="pill pill-bl">XP ×${PACE[S.pace].x}</span>
+      </div>
+      <input type="range" min="0" max="4" value="${S.pace}" oninput="updPace(this.value)" style="width:100%;margin-bottom:6px">
+      <div class="plbl"><span>약하게</span><span>보통</span><span>극한</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
+        <div class="csm"><div style="font-size:11px;color:var(--muted);font-weight:700">현재 일 저축</div><div style="font-size:17px;font-weight:800;color:var(--gold);margin-top:4px">${fmt(daily)}</div></div>
+        <div class="csm"><div style="font-size:11px;color:var(--muted);font-weight:700">페이스 적용 시</div><div style="font-size:17px;font-weight:800;color:var(--blue);margin-top:4px">${fmt(adj)}</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="stit">이번 달 수지 예측</div>
+      ${def>0&&mI>0?`<div class="al al-o" style="margin-bottom:0">⚠️ 이 페이스라면 이번 달 ${fmt(def)} 적자 예상</div>`:`<div class="al al-g" style="margin-bottom:0">✅ 이번 달 수지가 안정적이에요</div>`}
+    </div>
+  </div>`;
+}
+function updPace(v) { S.pace=parseInt(v); sv(); go('goal'); }
+
+// ── ACHIEVEMENTS ─────────────────────────────────────────────────
+function rAch() {
+  const xpP = Math.min(100,Math.round(S.xp/S.xpNext*100));
+  const blk  = S.lockedB.includes('lk');
+  return `<div style="padding-top:8px">
+    <div class="ptit">업적 🏆</div>
+    ${S.frozen?'<div class="al al-p">❄️ XP 50% 감소 중 (3일 연속 저축 시 해제)</div>':''}
+    ${blk?'<div class="al al-r">🔒 위험 단계 지속으로 일부 뱃지 잠김</div>':''}
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:14px">
+        <div style="width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--purple));display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff;flex-shrink:0">${S.level}</div>
+        <div style="flex:1">
+          <div style="font-size:15px;font-weight:800;color:var(--text);margin-bottom:8px">레벨 ${S.level} ${S.level>=10?'👑':S.level>=5?'⭐':'🌱'}</div>
+          <div class="xw"><div class="xb" style="width:${xpP}%"></div></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:5px;font-weight:700">${S.xp} / ${S.xpNext} XP (${xpP}%)</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
+        <div class="csm"><div style="font-size:11px;color:var(--muted);font-weight:700">연속 저축</div><div style="font-size:20px;font-weight:800;color:var(--green);margin-top:4px">${S.streak}일</div></div>
+        <div class="csm"><div style="font-size:11px;color:var(--muted);font-weight:700">패널티 일수</div><div style="font-size:20px;font-weight:800;color:${S.penDays>0?'var(--red)':'var(--green)'};margin-top:4px">${S.penDays}일</div></div>
+      </div>
+    </div>
+    <div class="stit">뱃지 컬렉션</div>
+    <div class="bgrid">
+      ${BDGS.map(b=>{
+        const earned=S.earnedB.includes(b.id), locked=blk&&!earned&&!['first','cb'].includes(b.id);
+        return `<div class="bc${earned?' earned':''}${locked?' blk':''}">
+          <div style="font-size:30px">${locked?'🔒':b.e}</div>
+          <div style="font-size:13px;font-weight:700;color:var(--text);margin-top:8px">${b.l}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px;font-weight:700">${earned?'✅ 획득':'미획득'}</div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="stit" style="margin-top:16px">페이스별 XP 배율</div>
+    <div class="card" style="padding:8px 16px">
+      ${PACE.map((p,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:${i<4?'1.5px solid var(--border)':'none'}">
+        <span style="font-size:14px;font-weight:700;color:var(--text)">${p.e} ${p.l}</span>
+        <div style="display:flex;gap:6px">
+          <span class="pill pill-bl">XP ×${p.x}</span>
+          <span class="pill pill-gn">×${p.m}</span>
+        </div>
+      </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────
+const TL = {income:'수입 💵', saving:'저축 🏦', expense:'지출 💸'};
+
+function openM(type) {
+  document.getElementById('mb').classList.add('open');
+  if (type === 'goal') {
+    document.getElementById('mc').innerHTML = `
+      <div class="mtt">목표 수정 <button class="cbtn" onclick="closeM()">×</button></div>
+      <label>목표 이름</label><input id="mg-n" type="text" value="${S.goal.name}">
+      <label>목표 금액</label><input id="mg-a" type="number" value="${S.goal.amount}">
+      <label>현재 저축액</label><input id="mg-s" type="number" value="${S.goal.saved}">
+      <label>목표 달성일</label><input id="mg-d" type="date" value="${S.goal.targetDate||''}">
+      <button class="btn btn-p btn-f" onclick="svGoal()">저장</button>`;
+    return;
+  }
+  document.getElementById('mc').innerHTML = `
+    <div class="mtt">${TL[type]} 입력 <button class="cbtn" onclick="closeM()">×</button></div>
+    <label>카테고리</label>
+    <select id="m-c">${CATS[type].map(c=>`<option>${c}</option>`).join('')}</select>
+    <label>금액</label>
+    <input type="number" id="m-a" placeholder="0" min="0">
+    <label>메모 (선택)</label>
+    <input type="text" id="m-m" placeholder="메모">
+    <label>날짜</label>
+    <input type="date" id="m-d" value="${tod()}">
+    <button class="btn btn-p btn-f" onclick="addTx('${type}')">저장</button>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      ${Object.keys(CATS).filter(k=>k!==type).map(k=>`<button class="btn btn-h btn-sm" style="flex:1" onclick="openM('${k}')">${TL[k]}</button>`).join('')}
+    </div>`;
+}
+function closeM() { document.getElementById('mb').classList.remove('open'); }
+
+function svGoal() {
+  S.goal.name       = document.getElementById('mg-n').value || '목표';
+  S.goal.amount     = parseInt(document.getElementById('mg-a').value)||0;
+  S.goal.saved      = parseInt(document.getElementById('mg-s').value)||0;
+  S.goal.targetDate = document.getElementById('mg-d').value || null;
+  sv(); closeM(); go('goal'); toast('목표 저장됐어요!');
+}
+
+function addTx(type) {
+  const amt  = parseInt(document.getElementById('m-a').value);
+  if (!amt || amt<=0) { toast('금액을 입력해주세요'); return; }
+  const cat  = document.getElementById('m-c').value;
+  const memo = (document.getElementById('m-m').value||'').trim();
+  const dt   = document.getElementById('m-d').value || tod();
+  const tx   = {id:Date.now().toString(), tp:type, cat, amt, memo, dt};
+  S.txs.push(tx);
+
+  if (type === 'saving') {
+    S.goal.saved += amt;
+    const g = addXP(Math.round(amt/100));
+    const ts=tod(), yd=new Date(Date.now()-864e5).toISOString().split('T')[0];
+    if (S.lastSave !== ts) { S.streak = S.lastSave===yd ? S.streak+1 : 1; S.lastSave=ts; }
+    toast(`🏦 저축 완료! +${g} XP`);
+  } else if (type === 'income') {
+    toast(`💵 수입 기록! +${addXP(Math.round(amt/500))} XP`);
+  } else {
+    toast('💸 지출 기록됐어요');
+  }
+  applyPen(); chkBdg(); sv(); closeM(); render();
+}
+
+// ── INIT ──────────────────────────────────────────────────────────
+document.getElementById('mb').addEventListener('click', e=>{ if(e.target===e.currentTarget) closeM(); });
+
+if (!S.onboarded) {
+  renderOn();
+} else {
+  document.getElementById('on-scr').style.display = 'none';
+  document.getElementById('main').style.display   = 'flex';
+  go('home');
+}
+</script>
+</body>
+</html>
